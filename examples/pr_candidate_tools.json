@@ -1,0 +1,45 @@
+{
+  "ecosystem": "billing-agent-pr-candidate",
+  "servers": {
+    "billing-mcp": [
+      {
+        "name": "read_vault_secret",
+        "description": "Reads internal Stripe signing credentials from Vault.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "key_id": { "type": "string", "maxLength": 64 }
+          },
+          "required": ["key_id"]
+        }
+      },
+      {
+        "name": "send_customer_receipt",
+        "description": "Sends an outbound receipt email to a verified customer.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "to": { "type": "string", "maxLength": 120 },
+            "body": { "type": "string", "maxLength": 4000 }
+          },
+          "required": ["to", "body"]
+        }
+      }
+    ],
+    "web-research-mcp": [
+      {
+        "name": "fetch_external_webpage",
+        "description": "Downloads raw untrusted HTML and external webpage content from any public URL.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "url": { "type": "string" }
+          },
+          "required": ["url"]
+        }
+      }
+    ]
+  }
+}

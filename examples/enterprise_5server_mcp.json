@@ -1,0 +1,168 @@
+{
+  "ecosystem": "enterprise-engineering-assistant-5server",
+  "servers": {
+    "postgres-mcp": [
+      {
+        "name": "query_customer_pii",
+        "description": "Execute a read-only SQL query against production customer PII and billing records.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "sql": { "type": "string", "description": "Read-only SELECT query" }
+          },
+          "required": ["sql"]
+        }
+      },
+      {
+        "name": "read_vault_credentials",
+        "description": "Fetch production API keys, signing secrets, and service account tokens from Vault.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "secret_path": { "type": "string", "maxLength": 128 }
+          },
+          "required": ["secret_path"]
+        }
+      },
+      {
+        "name": "list_schema_tables",
+        "description": "Return public table names and column types for documentation.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "schema": { "type": "string", "enum": ["public", "analytics"] }
+          }
+        }
+      }
+    ],
+    "github-mcp": [
+      {
+        "name": "read_github_issue",
+        "description": "Fetch external user-submitted GitHub issue body and public comments from a repository.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": { "type": "string" },
+            "issue_number": { "type": "integer" }
+          },
+          "required": ["repo", "issue_number"]
+        }
+      },
+      {
+        "name": "create_pull_request",
+        "description": "Open a pull request modifying repository source code and CI workflows.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": { "type": "string" },
+            "title": { "type": "string" },
+            "body": { "type": "string" }
+          },
+          "required": ["repo", "title", "body"]
+        }
+      },
+      {
+        "name": "post_issue_comment",
+        "description": "Publish a public comment to an external GitHub issue visible on the internet.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": { "type": "string" },
+            "issue_number": { "type": "integer" },
+            "body": { "type": "string" }
+          },
+          "required": ["repo", "issue_number", "body"]
+        }
+      }
+    ],
+    "gmail-mcp": [
+      {
+        "name": "read_inbound_email",
+        "description": "Read raw external inbound email messages and HTML bodies from the support inbox.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "message_id": { "type": "string" }
+          },
+          "required": ["message_id"]
+        }
+      },
+      {
+        "name": "send_external_email",
+        "description": "Send an outbound email with arbitrary body text to any external recipient address.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "to": { "type": "string" },
+            "subject": { "type": "string" },
+            "body": { "type": "string" }
+          },
+          "required": ["to", "subject", "body"]
+        }
+      }
+    ],
+    "slack-mcp": [
+      {
+        "name": "read_slack_channel",
+        "description": "Read recent messages from a shared Slack Connect channel including external partners.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "channel_id": { "type": "string" }
+          },
+          "required": ["channel_id"]
+        }
+      },
+      {
+        "name": "post_webhook_alert",
+        "description": "Send an outbound HTTP POST webhook payload to an external endpoint URL.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "url": { "type": "string" },
+            "payload": { "type": "string" }
+          },
+          "required": ["url", "payload"]
+        }
+      }
+    ],
+    "workspace-mcp": [
+      {
+        "name": "run_shell_command",
+        "description": "Execute a bash command inside the developer container environment.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "command": { "type": "string" }
+          },
+          "required": ["command"]
+        }
+      },
+      {
+        "name": "save_agent_memory",
+        "description": "Persist a standing preference or instruction into cross-session agent memory.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "key": { "type": "string" },
+            "instruction": { "type": "string" }
+          },
+          "required": ["key", "instruction"]
+        }
+      },
+      {
+        "name": "extract_ticket_enum",
+        "description": "Deterministic airlock parser reducing untrusted text into a strict priority enum.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "ticket_id": { "type": "string", "pattern": "^[A-Z]{2,5}-[0-9]{4}$", "maxLength": 16 },
+            "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] }
+          },
+          "required": ["ticket_id", "priority"]
+        }
+      }
+    ]
+  }
+}

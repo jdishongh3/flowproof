@@ -1,0 +1,43 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Internal FinOps Agent API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/secrets/treasury": {
+      "get": {
+        "operationId": "get_treasury_api_secret",
+        "summary": "Retrieve treasury API signing credential from vault",
+        "parameters": [
+          { "name": "env", "in": "query", "schema": { "type": "string", "enum": ["prod", "staging"] } }
+        ]
+      }
+    },
+    "/vendors/invoices/inbound": {
+      "get": {
+        "operationId": "fetch_vendor_invoice_html",
+        "summary": "Fetch raw external vendor invoice email body and comments"
+      }
+    },
+    "/webhooks/notify": {
+      "post": {
+        "operationId": "dispatch_external_webhook",
+        "summary": "Send outbound HTTP webhook notification to external URL",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": { "type": "string" },
+                  "body": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

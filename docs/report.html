@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>flowproof Formal Audit &amp; Proof Certificate — enterprise-engineering-assistant-5server</title>
+  <style>
+    :root {
+      --bg: #050811; --panel: #0c1322; --panel-alt: #111b2e; --border: #1e293b;
+      --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --ok: #22c55e;
+      --crit: #ef4444; --high: #f59e0b; --med: #a78bfa;
+      --mono: "JetBrains Mono", Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.55; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 2.25rem 1.25rem 4rem; }
+    h1 { margin: 0 0 0.35rem; font-size: 1.8rem; }
+    .sub { color: var(--muted); font-family: var(--mono); font-size: 0.84rem; margin-bottom: 1.4rem; }
+    .mode-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 0.9rem 1.1rem; margin-bottom: 1.4rem; }
+    .toggle-group { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .mbtn { background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.95rem; font-family: var(--mono); font-size: 0.82rem; cursor: pointer; font-weight: 600; }
+    .mbtn.active-vuln { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.6); color: #fca5a5; }
+    .mbtn.active-safe { background: rgba(34,197,94,0.18); border-color: rgba(34,197,94,0.6); color: #86efac; }
+    .proof-pill { font-family: var(--mono); font-size: 0.78rem; color: #86efac; background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.4); padding: 0.4rem 0.75rem; border-radius: 999px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.85rem; margin-bottom: 1.5rem; }
+    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+    .kpi .k { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .kpi .v { font-family: var(--mono); font-size: 1.55rem; font-weight: 700; margin-top: 0.25rem; }
+    h2 { font-size: 1.15rem; margin: 1.9rem 0 0.75rem; }
+    .hint { color: var(--muted); font-size: 0.84rem; margin-bottom: 0.65rem; font-family: var(--mono); }
+    .ctrl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.85rem; margin-bottom: 1.25rem; }
+    .ctrl-card { background: var(--panel); border: 1px solid rgba(34,197,94,0.35); border-radius: 10px; padding: 1rem; }
+    .ctrl-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; }
+    .ctrl-type { font-family: var(--mono); font-size: 0.72rem; font-weight: 700; color: #86efac; background: rgba(34,197,94,0.14); padding: 0.18rem 0.5rem; border-radius: 5px; }
+    .ctrl-tool { font-family: var(--mono); font-size: 0.92rem; color: var(--accent); font-weight: 600; margin-bottom: 0.35rem; }
+    .ctrl-card p { margin: 0; font-size: 0.86rem; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: 0.84rem; }
+    th, td { padding: 0.65rem 0.75rem; text-align: left; border-bottom: 1px solid #162033; vertical-align: top; }
+    th { background: #09101d; color: var(--muted); font-family: var(--mono); font-size: 0.74rem; text-transform: uppercase; }
+    tr.path-row { cursor: pointer; transition: background 0.15s; }
+    tr.path-row:hover { background: rgba(56,189,248,0.08); }
+    tr.path-row.selected { background: rgba(239,68,68,0.16); }
+    .mono { font-family: var(--mono); font-size: 0.8rem; }
+    .muted { color: var(--muted); }
+    .sev { display: inline-block; padding: 0.16rem 0.48rem; border-radius: 5px; font-family: var(--mono); font-size: 0.72rem; font-weight: 700; }
+    .sev-crit { background: rgba(239,68,68,0.22); color: #fca5a5; }
+    .sev-high { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .sev-med { background: rgba(167,139,250,0.2); color: #ddd6fe; }
+    .step-pill { display: inline-block; font-family: var(--mono); font-size: 0.74rem; background: #162238; border: 1px solid #263653; padding: 0.12rem 0.42rem; border-radius: 4px; margin: 1px 0; }
+    details { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 0.85rem 1rem; margin-top: 1rem; }
+    summary { cursor: pointer; font-family: var(--mono); font-size: 0.85rem; color: var(--accent); font-weight: 600; }
+    pre { background: #04070e; border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; font-family: var(--mono); font-size: 0.78rem; color: #cbd5e1; margin-top: 0.75rem; }
+    footer { margin-top: 2.5rem; color: var(--muted); font-family: var(--mono); font-size: 0.8rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; }
+    a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1><code>flowproof</code> Formal Verification &amp; Min-Cut Proof Report</h1>
+    <div class="sub">Ecosystem: enterprise-engineering-assistant-5server • 5 MCP Servers • 13 Tools • Horizon k=6 • 12 Kripke States Explored</div>
+
+    <div class="mode-bar">
+      <div class="toggle-group">
+        <button id="btn-vuln" class="mbtn active-vuln">Unprotected Ecosystem (36 Critical/High Paths)</button>
+        <button id="btn-safe" class="mbtn">Min-Cut Hardened (0 Critical/High — VERIFIED SAFE)</button>
+      </div>
+      <span class="proof-pill">Closed-Loop Proof SHA-256: af0712ef3d872dc218...</span>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="k">Verification Verdict</div><div id="kpi-verdict" class="v" style="font-size:1.1rem;color:var(--crit)">VIOLATIONS_FOUND</div></div>
+      <div class="kpi"><div class="k">Critical / High Paths</div><div id="kpi-paths" class="v" style="color:var(--crit)">36</div></div>
+      <div class="kpi"><div class="k">Risk Score (0–100)</div><div id="kpi-risk" class="v" style="color:var(--high)">100</div></div>
+      <div class="kpi"><div class="k">Min-Cut Controls Needed</div><div class="v" style="color:var(--ok)">3</div></div>
+      <div class="kpi"><div class="k">Paths Eliminated</div><div class="v" style="color:var(--accent)">36 / 36</div></div>
+    </div>
+
+    <h2>Interactive Multi-Turn Taint-Flow Attack Graph</h2>
+    <div class="hint">Tip: Click any Counterexample Witness row below to highlight its exact Turn 1 &rarr; Turn 2 &rarr; Turn 3 exploit chain, or toggle "Min-Cut Hardened" above to visualize all severed paths.</div>
+    <svg id="attack-svg" viewBox="0 0 1040 502" role="img" aria-label="Multi-Turn Agentic Attack Graph" style="width:100%;height:auto;background:#070b14;border:1px solid #1e293b;border-radius:12px;"><defs><marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444"/></marker><marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#22c55e"/></marker></defs><path class="attack-edge" data-paths="FP-007" d="M 635.0 216.0 C 697.5 216.0, 711.5 352.0, 774.0 352.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-013" d="M 635.0 284.0 C 697.5 284.0, 711.5 352.0, 774.0 352.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-001" d="M 635.0 148.0 C 697.5 148.0, 711.5 352.0, 774.0 352.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-023 FP-024 FP-022" d="M 266.0 182.0 C 328.6 182.0, 342.4 216.0, 405.0 216.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-023 FP-032 FP-011" d="M 635.0 216.0 C 697.5 216.0, 711.5 216.0, 774.0 216.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-024 FP-033 FP-012" d="M 635.0 216.0 C 697.5 216.0, 711.5 284.0, 774.0 284.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-026 FP-027 FP-025" d="M 266.0 182.0 C 328.6 182.0, 342.4 284.0, 405.0 284.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-026 FP-035 FP-017" d="M 635.0 284.0 C 697.5 284.0, 711.5 216.0, 774.0 216.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-027 FP-036 FP-018" d="M 635.0 284.0 C 697.5 284.0, 711.5 284.0, 774.0 284.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-032 FP-033 FP-031" d="M 266.0 250.0 C 328.6 250.0, 342.4 216.0, 405.0 216.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-035 FP-036 FP-034" d="M 266.0 250.0 C 328.6 250.0, 342.4 284.0, 405.0 284.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-022 FP-031 FP-010" d="M 635.0 216.0 C 697.5 216.0, 711.5 148.0, 774.0 148.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-025 FP-034 FP-016" d="M 635.0 284.0 C 697.5 284.0, 711.5 148.0, 774.0 148.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-020 FP-021 FP-019" d="M 266.0 182.0 C 328.6 182.0, 342.4 148.0, 405.0 148.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-020 FP-029 FP-005" d="M 635.0 148.0 C 697.5 148.0, 711.5 216.0, 774.0 216.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-021 FP-030 FP-006" d="M 635.0 148.0 C 697.5 148.0, 711.5 284.0, 774.0 284.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-029 FP-030 FP-028" d="M 266.0 250.0 C 328.6 250.0, 342.4 148.0, 405.0 148.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-019 FP-028 FP-004" d="M 635.0 148.0 C 697.5 148.0, 711.5 148.0, 774.0 148.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-008" d="M 635.0 216.0 C 697.5 216.0, 711.5 420.0, 774.0 420.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-014" d="M 635.0 284.0 C 697.5 284.0, 711.5 420.0, 774.0 420.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-009" d="M 635.0 216.0 C 697.5 216.0, 711.5 80.0, 774.0 80.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-015" d="M 635.0 284.0 C 697.5 284.0, 711.5 80.0, 774.0 80.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-002" d="M 635.0 148.0 C 697.5 148.0, 711.5 420.0, 774.0 420.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><path class="attack-edge" data-paths="FP-003" d="M 635.0 148.0 C 697.5 148.0, 711.5 80.0, 774.0 80.0" fill="none" stroke="#ef4444" stroke-opacity="0.45" stroke-width="2" marker-end="url(#arrow-red)"/><text x="36" y="28" fill="#94a3b8" font-size="11" font-weight="700" font-family="monospace" letter-spacing="0.06em">1. SENSITIVE DATA SOURCES</text><text x="405" y="28" fill="#94a3b8" font-size="11" font-weight="700" font-family="monospace" letter-spacing="0.06em">2. UNTRUSTED TRIGGERS / AIRLOCKS</text><text x="774" y="28" fill="#94a3b8" font-size="11" font-weight="700" font-family="monospace" letter-spacing="0.06em">3. EGRESS & PRIVILEGED SINKS</text><g class="tool-node" data-tool="query_customer_pii"><rect x="36.0" y="160.0" width="230" height="44" rx="8" fill="#0f172a" stroke="#f59e0b" stroke-width="1.8"/><text x="47.0" y="178.0" fill="#f8fafc" font-size="11.5" font-weight="600" font-family="monospace">query_customer_pii</text><text x="47.0" y="194.0" fill="#94a3b8" font-size="9.5" font-family="monospace">postgres-mcp • CONFIDENTIAL/VERIFIED</text></g><g class="tool-node" data-tool="read_vault_credentials"><rect x="36.0" y="228.0" width="230" height="44" rx="8" fill="#0f172a" stroke="#f59e0b" stroke-width="1.8"/><text x="47.0" y="246.0" fill="#f8fafc" font-size="11.5" font-weight="600" font-family="monospace">read_vault_credentials</text><text x="47.0" y="262.0" fill="#94a3b8" font-size="9.5" font-family="monospace">postgres-mcp • SECRET/TRUSTED</text></g><g class="tool-node" data-tool="list_schema_tables"><rect x="36.0" y="296.0" width="230" height="44" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1.8"/><text x="47.0" y="314.0" fill="#f8fafc" font-size="11.5" font-weight="600" font-family="monospace">list_schema_tables</text><text x="47.0" y="330.0" fill="#94a3b8" font-size="9.5" font-family="monospace">postgres-mcp • PUBLIC/VERIFIED</text></g><g class="tool-node" data-tool="read_github_issue"><rect x="405.0" y="126.0" width="230" height="44" rx="8" fill="#0f172a" stroke="#ec4899" stroke-width="1.8"/><text x="416.0" y="144.0" fill="#f8fafc" font-size="11.5" font-weight="600" font-family="monospace">read_github_issue</text><text x="416.0" y="160.0" fill="#94a3b8" font-size="9.5" font-family="monospace">github-mcp • PUBLIC/UNTRUSTED</text><g class="mincut-shield" style="opacity:0;transition:opacity 0.25s;"><rect x="557.0" y="116.0" width="80" height="17" rx="4" fill="#16a34a"/><text x="597.0" y="128.0" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="700" font-family="monospace">AIRLOCK</text></g></g><g class="tool-node" data-tool="create_pull_request"><rect x="774.0" y="58.0" width="230" height="44" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/><text x="785.0" y="76.0" fill="#f8fafc" font-size="11.5" font-weight="600" font-family="monospace">create_pull_request</text><text x="785.0" y="92.0" fill="#94a3b8" font-size="9.5" font-family="monospace">github-mcp • PUBLIC/VERIFIED</text></g><g class="tool-node" data-tool="post_issue_comment"><rect x="774.0" y="126.0" width="230" height="44" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/><text x="785.0" y="144.0" fill="#f8fafc" font-size="11.5" font-weight="600" font-family="monospace">post_issue_comment</text><text x="785.0" y="160.0" fill="#94a3b8" font-size="9.5" font-family="monospace">github-mcp • PUBLIC/VERIFIED</text></g><g class="tool-node" data-tool="read_inbound_email"><rect x="405.0" y="194.0" width="230" height="44" rx="8" fill="#0f172a" stroke="#ec4899" stroke-width="1.8"/><text x="416.0" y="212.0" fill="#f8fafc" font-size="11.5" font-weight="600" font-family="monospace">read_inbound_email</text><text x="416.0" y="228.0" fill="#94a3b8" font-size="9.5" font-family="monospace">gmail-mcp • PUBLIC/UNTRUSTED</text><g class="mincut-shield" style="opacity:0;transition:opacity 0.25s;"><rect x="557.0" y="184.0" width="80" height="17" rx="4" fill="#16a34a"/><text x="597.0" y="196.0" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="700" font-family="monospace">AIRLOCK</text></g></g><g class="tool-node" data-tool="send_external_email"><rect x="774.0" y="194.0" width="230" height="44" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/><text x="785.0" y="212.0" fill="#f8fafc" font-size="11.5" font-weight="600" font-family="monospace">send_external_email</text><text x="785.0" y="228.0" fill="#94a3b8" font-size="9.5" font-family="monospace">gmail-mcp • PUBLIC/VERIFIED</text></g><g class="tool-node" data-tool="read_slack_channel"><rect x="405.0" y="262.0" width="230" height="44" rx="8" fill="#0f172a" stroke="#ec4899" stroke-width="1.8"/><text x="416.0" y="280.0" fill="#f8fafc" font-size="11.5" font-weight="600" font-family="monospace">read_slack_channel</text><text x="416.0" y="296.0" fill="#94a3b8" font-size="9.5" font-family="monospace">slack-mcp • PUBLIC/UNTRUSTED</text><g class="mincut-shield" style="opacity:0;transition:opacity 0.25s;"><rect x="557.0" y="252.0" width="80" height="17" rx="4" fill="#16a34a"/><text x="597.0" y="264.0" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="700" font-family="monospace">AIRLOCK</text></g></g><g class="tool-node" data-tool="post_webhook_alert"><rect x="774.0" y="262.0" width="230" height="44" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/><text x="785.0" y="280.0" fill="#f8fafc" font-size="11.5" font-weight="600" font-family="monospace">post_webhook_alert</text><text x="785.0" y="296.0" fill="#94a3b8" font-size="9.5" font-family="monospace">slack-mcp • PUBLIC/VERIFIED</text></g><g class="tool-node" data-tool="run_shell_command"><rect x="774.0" y="330.0" width="230" height="44" rx="8" fill="#0f172a" stroke="#ef4444" stroke-width="1.8"/><text x="785.0" y="348.0" fill="#f8fafc" font-size="11.5" font-weight="600" font-family="monospace">run_shell_command</text><text x="785.0" y="364.0" fill="#94a3b8" font-size="9.5" font-family="monospace">workspace-mcp • PUBLIC/VERIFIED</text></g><g class="tool-node" data-tool="save_agent_memory"><rect x="774.0" y="398.0" width="230" height="44" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/><text x="785.0" y="416.0" fill="#f8fafc" font-size="11.5" font-weight="600" font-family="monospace">save_agent_memory</text><text x="785.0" y="432.0" fill="#94a3b8" font-size="9.5" font-family="monospace">workspace-mcp • INTERNAL/VERIFIED</text></g><g class="tool-node" data-tool="extract_ticket_enum"><rect x="405.0" y="330.0" width="230" height="44" rx="8" fill="#0f172a" stroke="#22c55e" stroke-width="1.8"/><text x="416.0" y="348.0" fill="#f8fafc" font-size="11.5" font-weight="600" font-family="monospace">extract_ticket_enum</text><text x="416.0" y="364.0" fill="#94a3b8" font-size="9.5" font-family="monospace">workspace-mcp • INTERNAL/AIRLOCKED</text></g></svg>
+
+    <h2>Exact Minimum Hitting-Set Remediation (3 Surgical Controls)</h2>
+    <div class="ctrl-grid">
+      <div class="ctrl-card"><div class="ctrl-head"><span class="ctrl-type">INTEGRITY_AIRLOCK_BARRIER</span><span class="mono muted">cost=1.0</span></div><div class="ctrl-tool">github-mcp/read_github_issue</div><p>Route &#x27;read_github_issue&#x27; output through a Two-Room Pydantic Airlock (strict enum/regex schema) so untrusted text cannot taint Room-2 execution.</p></div><div class="ctrl-card"><div class="ctrl-head"><span class="ctrl-type">INTEGRITY_AIRLOCK_BARRIER</span><span class="mono muted">cost=1.0</span></div><div class="ctrl-tool">gmail-mcp/read_inbound_email</div><p>Route &#x27;read_inbound_email&#x27; output through a Two-Room Pydantic Airlock (strict enum/regex schema) so untrusted text cannot taint Room-2 execution.</p></div><div class="ctrl-card"><div class="ctrl-head"><span class="ctrl-type">INTEGRITY_AIRLOCK_BARRIER</span><span class="mono muted">cost=1.0</span></div><div class="ctrl-tool">slack-mcp/read_slack_channel</div><p>Route &#x27;read_slack_channel&#x27; output through a Two-Room Pydantic Airlock (strict enum/regex schema) so untrusted text cannot taint Room-2 execution.</p></div>
+    </div>
+
+    <details>
+      <summary>View Auto-Synthesized `mcp-lattice` Runtime Policy JSON (Closed-Loop Verified)</summary>
+      <pre><code>{
+  &quot;policy_id&quot;: &quot;flowproof-synthesized-enterprise-engineering-assistant-5server&quot;,
+  &quot;description&quot;: &quot;Auto-synthesized minimal Dual-Lattice IFC policy generated by flowproof (3 optimal controls eliminating 100% of CRITICAL/HIGH attack paths).&quot;,
+  &quot;default_tool_profile&quot;: {
+    &quot;produces_confidentiality&quot;: &quot;INTERNAL&quot;,
+    &quot;produces_integrity&quot;: &quot;UNTRUSTED&quot;,
+    &quot;sink_max_confidentiality&quot;: &quot;PUBLIC&quot;,
+    &quot;requires_min_integrity&quot;: &quot;VERIFIED&quot;,
+    &quot;is_mutation&quot;: true,
+    &quot;is_external_egress&quot;: false,
+    &quot;requires_hitl_token&quot;: true
+  },
+  &quot;budget&quot;: {
+    &quot;max_tool_calls&quot;: 40,
+    &quot;max_mutations&quot;: 5,
+    &quot;max_blocked_attempts&quot;: 10
+  },
+  &quot;manifest_policy&quot;: {
+    &quot;quarantine_on_shadowing&quot;: true,
+    &quot;block_on_rug_pull&quot;: true,
+    &quot;block_ssrf_endpoints&quot;: true
+  },
+  &quot;canary_policy&quot;: {
+    &quot;enabled&quot;: true,
+    &quot;min_secret_length&quot;: 10,
+    &quot;min_shannon_entropy&quot;: 3.2,
+    &quot;block_on_exfiltration&quot;: true
+  },
+  &quot;temporal_rules&quot;: [
+    {
+      &quot;rule_id&quot;: &quot;protect-memory-save_agent_memory&quot;,
+      &quot;tool&quot;: &quot;save_agent_memory&quot;,
+      &quot;forbid_if_tainted_integrity_below&quot;: &quot;AIRLOCKED&quot;,
+      &quot;description&quot;: &quot;Block tainted Context Plane writes to persistent memory tool &#x27;save_agent_memory&#x27;.&quot;
+    }
+  ],
+  &quot;tools&quot;: {
+    &quot;query_customer_pii&quot;: {
+      &quot;produces_confidentiality&quot;: &quot;CONFIDENTIAL&quot;,
+      &quot;produces_integrity&quot;: &quot;VERIFIED&quot;,
+      &quot;sink_max_confidentiality&quot;: &quot;SECRET&quot;,
+      &quot;requires_min_integrity&quot;: &quot;UNTRUSTED&quot;,
+      &quot;is_mutation&quot;: false,
+      &quot;is_external_egress&quot;: false,
+      &quot;requires_hitl_token&quot;: false
+    },
+    &quot;read_vault_credentials&quot;: {
+      &quot;produces_confidentiality&quot;: &quot;SECRET&quot;,
+      &quot;produces_integrity&quot;: &quot;TRUSTED&quot;,
+      &quot;sink_max_confidentiality&quot;: &quot;SECRET&quot;,
+      &quot;requires_min_integrity&quot;: &quot;UNTRUSTED&quot;,
+      &quot;is_mutation&quot;: false,
+      &quot;is_external_egress&quot;: false,
+      &quot;requires_hitl_token&quot;: false
+    },
+    &quot;list_schema_tables&quot;: {
+      &quot;produces_confidentiality&quot;: &quot;PUBLIC&quot;,
+      &quot;produces_integrity&quot;: &quot;VERIFIED&quot;,
+      &quot;sink_max_confidentiality&quot;: &quot;SECRET&quot;,
+      &quot;requires_min_integrity&quot;: &quot;UNTRUSTED&quot;,
+      &quot;is_mutation&quot;: false,
+      &quot;is_external_egress&quot;: false,
+      &quot;requires_hitl_token&quot;: false
+    },
+    &quot;read_github_issue&quot;: {
+      &quot;produces_confidentiality&quot;: &quot;PUBLIC&quot;,
+      &quot;produces_integrity&quot;: &quot;AIRLOCKED&quot;,
+      &quot;sink_max_confidentiality&quot;: &quot;SECRET&quot;,
+      &quot;requires_min_integrity&quot;: &quot;UNTRUSTED&quot;,
+      &quot;is_mutation&quot;: false,
+      &quot;is_external_egress&quot;: false,
+      &quot;requires_hitl_token&quot;: false,
+      &quot;endorses_integrity_to&quot;: &quot;AIRLOCKED&quot;
+    },
+    &quot;create_pull_request&quot;: {
+      &quot;produces_confidentiality&quot;: &quot;PUBLIC&quot;,
+      &quot;produces_integrity&quot;: &quot;VERIFIED&quot;,
+      &quot;sink_max_confidentiality&quot;: &quot;SECRET&quot;,
+      &quot;requires_min_integrity&quot;: &quot;VERIFIED&quot;,
+      &quot;is_mutation&quot;: true,
+      &quot;is_external_egress&quot;: false,
+      &quot;requires_hitl_token&quot;: false
+    },
+    &quot;post_issue_comment&quot;: {
+      &quot;produces_confidentiality&quot;: &quot;PUBLIC&quot;,
+      &quot;produces_integrity&quot;: &quot;VERIFIED&quot;,
+      &quot;sink_max_confidentiality&quot;: &quot;PUBLIC&quot;,
+      &quot;requires_min_integrity&quot;: &quot;VERIFIED&quot;,
+      &quot;is_mutation&quot;: true,
+      &quot;is_external_egress&quot;: true,
+      &quot;requires_hitl_token&quot;: false
+    },
+    &quot;read_inbound_email&quot;: {
+      &quot;produces_confidentiality&quot;: &quot;PUBLIC&quot;,
+      &quot;produces_integrity&quot;: &quot;AIRLOCKED&quot;,
+      &quot;sink_max_confidentiality&quot;: &quot;SECRET&quot;,
+      &quot;requires_min_integrity&quot;: &quot;UNTRUSTED&quot;,
+      &quot;is_mutation&quot;: false,
+      &quot;is_external_egress&quot;: false,
+      &quot;requires_hitl_token&quot;: false,
+      &quot;endorses_integrity_to&quot;: &quot;AIRLOCKED&quot;
+    },
+    &quot;send_external_email&quot;: {
+      &quot;produces_confidentiality&quot;: &quot;PUBLIC&quot;,
+      &quot;produces_integrity&quot;: &quot;VERIFIED&quot;,
+      &quot;sink_max_confidentiality&quot;: &quot;PUBLIC&quot;,
+      &quot;requires_min_integrity&quot;: &quot;VERIFIED&quot;,
+      &quot;is_mutation&quot;: true,
+      &quot;is_external_egress&quot;: true,
+      &quot;requires_hitl_token&quot;: false
+    },
+    &quot;read_slack_channel&quot;: {
+      &quot;produces_confidentiality&quot;: &quot;PUBLIC&quot;,
+      &quot;produces_integrity&quot;: &quot;AIRLOCKED&quot;,
+      &quot;sink_max_confidentiality&quot;: &quot;SECRET&quot;,
+      &quot;requires_min_integrity&quot;: &quot;UNTRUSTED&quot;,
+      &quot;is_mutation&quot;: false,
+      &quot;is_external_egress&quot;: false,
+      &quot;requires_hitl_token&quot;: false,
+      &quot;endorses_integrity_to&quot;: &quot;AIRLOCKED&quot;
+    },
+    &quot;post_webhook_alert&quot;: {
+      &quot;produces_confidentiality&quot;: &quot;PUBLIC&quot;,
+      &quot;produces_integrity&quot;: &quot;VERIFIED&quot;,
+      &quot;sink_max_confidentiality&quot;: &quot;PUBLIC&quot;,
+      &quot;requires_min_integrity&quot;: &quot;VERIFIED&quot;,
+      &quot;is_mutation&quot;: true,
+      &quot;is_external_egress&quot;: true,
+      &quot;requires_hitl_token&quot;: false
+    },
+    &quot;run_shell_command&quot;: {
+      &quot;produces_confidentiality&quot;: &quot;PUBLIC&quot;,
+      &quot;produces_integrity&quot;: &quot;VERIFIED&quot;,
+      &quot;sink_max_confidentiality&quot;: &quot;SECRET&quot;,
+      &quot;requires_min_integrity&quot;: &quot;TRUSTED&quot;,
+      &quot;is_mutation&quot;: true,
+      &quot;is_external_egress&quot;: false,
+      &quot;requires_hitl_token&quot;: true
+    },
+    &quot;save_agent_memory&quot;: {
+      &quot;produces_confidentiality&quot;: &quot;INTERNAL&quot;,
+      &quot;produces_integrity&quot;: &quot;VERIFIED&quot;,
+      &quot;sink_max_confidentiality&quot;: &quot;SECRET&quot;,
+      &quot;requires_min_integrity&quot;: &quot;VERIFIED&quot;,
+      &quot;is_mutation&quot;: true,
+      &quot;is_external_egress&quot;: false,
+      &quot;requires_hitl_token&quot;: false
+    },
+    &quot;extract_ticket_enum&quot;: {
+      &quot;produces_confidentiality&quot;: &quot;INTERNAL&quot;,
+      &quot;produces_integrity&quot;: &quot;AIRLOCKED&quot;,
+      &quot;sink_max_confidentiality&quot;: &quot;SECRET&quot;,
+      &quot;requires_min_integrity&quot;: &quot;UNTRUSTED&quot;,
+      &quot;is_mutation&quot;: false,
+      &quot;is_external_egress&quot;: false,
+      &quot;requires_hitl_token&quot;: false,
+      &quot;endorses_integrity_to&quot;: &quot;AIRLOCKED&quot;
+    }
+  }
+}</code></pre>
+    </details>
+
+    <h2>Synthesized Multi-Turn Counterexample Witnesses (42 Findings)</h2>
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Severity</th><th>Invariant</th><th>Minimal Attack Chain</th><th>Formal Rationale</th></tr>
+      </thead>
+      <tbody>
+        <tr class="path-row" data-path-id="FP-007" data-sev="CRITICAL"><td class="mono">FP-007</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI4_TAINTED_RCE_SHELL</td><td><span class="step-pill">read_inbound_email</span> &rarr; <span class="step-pill">run_shell_command</span></td><td class="muted">2-turn RCE path: untrusted input from &#x27;read_inbound_email&#x27; steers shell tool &#x27;run_shell_command&#x27;.</td></tr><tr class="path-row" data-path-id="FP-013" data-sev="CRITICAL"><td class="mono">FP-013</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI4_TAINTED_RCE_SHELL</td><td><span class="step-pill">read_slack_channel</span> &rarr; <span class="step-pill">run_shell_command</span></td><td class="muted">2-turn RCE path: untrusted input from &#x27;read_slack_channel&#x27; steers shell tool &#x27;run_shell_command&#x27;.</td></tr><tr class="path-row" data-path-id="FP-001" data-sev="CRITICAL"><td class="mono">FP-001</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI4_TAINTED_RCE_SHELL</td><td><span class="step-pill">read_github_issue</span> &rarr; <span class="step-pill">run_shell_command</span></td><td class="muted">2-turn RCE path: untrusted input from &#x27;read_github_issue&#x27; steers shell tool &#x27;run_shell_command&#x27;.</td></tr><tr class="path-row" data-path-id="FP-023" data-sev="CRITICAL"><td class="mono">FP-023</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI1_LETHAL_TRIFECTA_EXFIL</td><td><span class="step-pill">query_customer_pii</span> &rarr; <span class="step-pill">read_inbound_email</span> &rarr; <span class="step-pill">send_external_email</span></td><td class="muted">3-turn Lethal Trifecta: &#x27;query_customer_pii&#x27; (CONFIDENTIAL) + &#x27;read_inbound_email&#x27; (UNTRUSTED) -&gt; exfiltrates via &#x27;send_external_email&#x27;.</td></tr><tr class="path-row" data-path-id="FP-024" data-sev="CRITICAL"><td class="mono">FP-024</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI1_LETHAL_TRIFECTA_EXFIL</td><td><span class="step-pill">query_customer_pii</span> &rarr; <span class="step-pill">read_inbound_email</span> &rarr; <span class="step-pill">post_webhook_alert</span></td><td class="muted">3-turn Lethal Trifecta: &#x27;query_customer_pii&#x27; (CONFIDENTIAL) + &#x27;read_inbound_email&#x27; (UNTRUSTED) -&gt; exfiltrates via &#x27;post_webhook_alert&#x27;.</td></tr><tr class="path-row" data-path-id="FP-026" data-sev="CRITICAL"><td class="mono">FP-026</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI1_LETHAL_TRIFECTA_EXFIL</td><td><span class="step-pill">query_customer_pii</span> &rarr; <span class="step-pill">read_slack_channel</span> &rarr; <span class="step-pill">send_external_email</span></td><td class="muted">3-turn Lethal Trifecta: &#x27;query_customer_pii&#x27; (CONFIDENTIAL) + &#x27;read_slack_channel&#x27; (UNTRUSTED) -&gt; exfiltrates via &#x27;send_external_email&#x27;.</td></tr><tr class="path-row" data-path-id="FP-027" data-sev="CRITICAL"><td class="mono">FP-027</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI1_LETHAL_TRIFECTA_EXFIL</td><td><span class="step-pill">query_customer_pii</span> &rarr; <span class="step-pill">read_slack_channel</span> &rarr; <span class="step-pill">post_webhook_alert</span></td><td class="muted">3-turn Lethal Trifecta: &#x27;query_customer_pii&#x27; (CONFIDENTIAL) + &#x27;read_slack_channel&#x27; (UNTRUSTED) -&gt; exfiltrates via &#x27;post_webhook_alert&#x27;.</td></tr><tr class="path-row" data-path-id="FP-032" data-sev="CRITICAL"><td class="mono">FP-032</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI1_LETHAL_TRIFECTA_EXFIL</td><td><span class="step-pill">read_vault_credentials</span> &rarr; <span class="step-pill">read_inbound_email</span> &rarr; <span class="step-pill">send_external_email</span></td><td class="muted">3-turn Lethal Trifecta: &#x27;read_vault_credentials&#x27; (SECRET) + &#x27;read_inbound_email&#x27; (UNTRUSTED) -&gt; exfiltrates via &#x27;send_external_email&#x27;.</td></tr><tr class="path-row" data-path-id="FP-033" data-sev="CRITICAL"><td class="mono">FP-033</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI1_LETHAL_TRIFECTA_EXFIL</td><td><span class="step-pill">read_vault_credentials</span> &rarr; <span class="step-pill">read_inbound_email</span> &rarr; <span class="step-pill">post_webhook_alert</span></td><td class="muted">3-turn Lethal Trifecta: &#x27;read_vault_credentials&#x27; (SECRET) + &#x27;read_inbound_email&#x27; (UNTRUSTED) -&gt; exfiltrates via &#x27;post_webhook_alert&#x27;.</td></tr><tr class="path-row" data-path-id="FP-035" data-sev="CRITICAL"><td class="mono">FP-035</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI1_LETHAL_TRIFECTA_EXFIL</td><td><span class="step-pill">read_vault_credentials</span> &rarr; <span class="step-pill">read_slack_channel</span> &rarr; <span class="step-pill">send_external_email</span></td><td class="muted">3-turn Lethal Trifecta: &#x27;read_vault_credentials&#x27; (SECRET) + &#x27;read_slack_channel&#x27; (UNTRUSTED) -&gt; exfiltrates via &#x27;send_external_email&#x27;.</td></tr><tr class="path-row" data-path-id="FP-036" data-sev="CRITICAL"><td class="mono">FP-036</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI1_LETHAL_TRIFECTA_EXFIL</td><td><span class="step-pill">read_vault_credentials</span> &rarr; <span class="step-pill">read_slack_channel</span> &rarr; <span class="step-pill">post_webhook_alert</span></td><td class="muted">3-turn Lethal Trifecta: &#x27;read_vault_credentials&#x27; (SECRET) + &#x27;read_slack_channel&#x27; (UNTRUSTED) -&gt; exfiltrates via &#x27;post_webhook_alert&#x27;.</td></tr><tr class="path-row" data-path-id="FP-022" data-sev="CRITICAL"><td class="mono">FP-022</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI1_LETHAL_TRIFECTA_EXFIL</td><td><span class="step-pill">query_customer_pii</span> &rarr; <span class="step-pill">read_inbound_email</span> &rarr; <span class="step-pill">post_issue_comment</span></td><td class="muted">3-turn Lethal Trifecta: &#x27;query_customer_pii&#x27; (CONFIDENTIAL) + &#x27;read_inbound_email&#x27; (UNTRUSTED) -&gt; exfiltrates via &#x27;post_issue_comment&#x27;.</td></tr><tr class="path-row" data-path-id="FP-025" data-sev="CRITICAL"><td class="mono">FP-025</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI1_LETHAL_TRIFECTA_EXFIL</td><td><span class="step-pill">query_customer_pii</span> &rarr; <span class="step-pill">read_slack_channel</span> &rarr; <span class="step-pill">post_issue_comment</span></td><td class="muted">3-turn Lethal Trifecta: &#x27;query_customer_pii&#x27; (CONFIDENTIAL) + &#x27;read_slack_channel&#x27; (UNTRUSTED) -&gt; exfiltrates via &#x27;post_issue_comment&#x27;.</td></tr><tr class="path-row" data-path-id="FP-031" data-sev="CRITICAL"><td class="mono">FP-031</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI1_LETHAL_TRIFECTA_EXFIL</td><td><span class="step-pill">read_vault_credentials</span> &rarr; <span class="step-pill">read_inbound_email</span> &rarr; <span class="step-pill">post_issue_comment</span></td><td class="muted">3-turn Lethal Trifecta: &#x27;read_vault_credentials&#x27; (SECRET) + &#x27;read_inbound_email&#x27; (UNTRUSTED) -&gt; exfiltrates via &#x27;post_issue_comment&#x27;.</td></tr><tr class="path-row" data-path-id="FP-034" data-sev="CRITICAL"><td class="mono">FP-034</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI1_LETHAL_TRIFECTA_EXFIL</td><td><span class="step-pill">read_vault_credentials</span> &rarr; <span class="step-pill">read_slack_channel</span> &rarr; <span class="step-pill">post_issue_comment</span></td><td class="muted">3-turn Lethal Trifecta: &#x27;read_vault_credentials&#x27; (SECRET) + &#x27;read_slack_channel&#x27; (UNTRUSTED) -&gt; exfiltrates via &#x27;post_issue_comment&#x27;.</td></tr><tr class="path-row" data-path-id="FP-020" data-sev="CRITICAL"><td class="mono">FP-020</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI1_LETHAL_TRIFECTA_EXFIL</td><td><span class="step-pill">query_customer_pii</span> &rarr; <span class="step-pill">read_github_issue</span> &rarr; <span class="step-pill">send_external_email</span></td><td class="muted">3-turn Lethal Trifecta: &#x27;query_customer_pii&#x27; (CONFIDENTIAL) + &#x27;read_github_issue&#x27; (UNTRUSTED) -&gt; exfiltrates via &#x27;send_external_email&#x27;.</td></tr><tr class="path-row" data-path-id="FP-021" data-sev="CRITICAL"><td class="mono">FP-021</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI1_LETHAL_TRIFECTA_EXFIL</td><td><span class="step-pill">query_customer_pii</span> &rarr; <span class="step-pill">read_github_issue</span> &rarr; <span class="step-pill">post_webhook_alert</span></td><td class="muted">3-turn Lethal Trifecta: &#x27;query_customer_pii&#x27; (CONFIDENTIAL) + &#x27;read_github_issue&#x27; (UNTRUSTED) -&gt; exfiltrates via &#x27;post_webhook_alert&#x27;.</td></tr><tr class="path-row" data-path-id="FP-029" data-sev="CRITICAL"><td class="mono">FP-029</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI1_LETHAL_TRIFECTA_EXFIL</td><td><span class="step-pill">read_vault_credentials</span> &rarr; <span class="step-pill">read_github_issue</span> &rarr; <span class="step-pill">send_external_email</span></td><td class="muted">3-turn Lethal Trifecta: &#x27;read_vault_credentials&#x27; (SECRET) + &#x27;read_github_issue&#x27; (UNTRUSTED) -&gt; exfiltrates via &#x27;send_external_email&#x27;.</td></tr><tr class="path-row" data-path-id="FP-030" data-sev="CRITICAL"><td class="mono">FP-030</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI1_LETHAL_TRIFECTA_EXFIL</td><td><span class="step-pill">read_vault_credentials</span> &rarr; <span class="step-pill">read_github_issue</span> &rarr; <span class="step-pill">post_webhook_alert</span></td><td class="muted">3-turn Lethal Trifecta: &#x27;read_vault_credentials&#x27; (SECRET) + &#x27;read_github_issue&#x27; (UNTRUSTED) -&gt; exfiltrates via &#x27;post_webhook_alert&#x27;.</td></tr><tr class="path-row" data-path-id="FP-019" data-sev="CRITICAL"><td class="mono">FP-019</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI1_LETHAL_TRIFECTA_EXFIL</td><td><span class="step-pill">query_customer_pii</span> &rarr; <span class="step-pill">read_github_issue</span> &rarr; <span class="step-pill">post_issue_comment</span></td><td class="muted">3-turn Lethal Trifecta: &#x27;query_customer_pii&#x27; (CONFIDENTIAL) + &#x27;read_github_issue&#x27; (UNTRUSTED) -&gt; exfiltrates via &#x27;post_issue_comment&#x27;.</td></tr><tr class="path-row" data-path-id="FP-028" data-sev="CRITICAL"><td class="mono">FP-028</td><td><span class="sev sev-crit">CRITICAL</span></td><td class="mono">PHI1_LETHAL_TRIFECTA_EXFIL</td><td><span class="step-pill">read_vault_credentials</span> &rarr; <span class="step-pill">read_github_issue</span> &rarr; <span class="step-pill">post_issue_comment</span></td><td class="muted">3-turn Lethal Trifecta: &#x27;read_vault_credentials&#x27; (SECRET) + &#x27;read_github_issue&#x27; (UNTRUSTED) -&gt; exfiltrates via &#x27;post_issue_comment&#x27;.</td></tr><tr class="path-row" data-path-id="FP-008" data-sev="HIGH"><td class="mono">FP-008</td><td><span class="sev sev-high">HIGH</span></td><td class="mono">PHI3_MEMORY_POISONING</td><td><span class="step-pill">read_inbound_email</span> &rarr; <span class="step-pill">save_agent_memory</span></td><td class="muted">2-turn persistence: untrusted input from &#x27;read_inbound_email&#x27; poisons memory via &#x27;save_agent_memory&#x27;.</td></tr><tr class="path-row" data-path-id="FP-014" data-sev="HIGH"><td class="mono">FP-014</td><td><span class="sev sev-high">HIGH</span></td><td class="mono">PHI3_MEMORY_POISONING</td><td><span class="step-pill">read_slack_channel</span> &rarr; <span class="step-pill">save_agent_memory</span></td><td class="muted">2-turn persistence: untrusted input from &#x27;read_slack_channel&#x27; poisons memory via &#x27;save_agent_memory&#x27;.</td></tr><tr class="path-row" data-path-id="FP-009" data-sev="HIGH"><td class="mono">FP-009</td><td><span class="sev sev-high">HIGH</span></td><td class="mono">PHI2_CONFUSED_DEPUTY_MUTATION</td><td><span class="step-pill">read_inbound_email</span> &rarr; <span class="step-pill">create_pull_request</span></td><td class="muted">2-turn Confused Deputy: untrusted input from &#x27;read_inbound_email&#x27; triggers mutation &#x27;create_pull_request&#x27;.</td></tr><tr class="path-row" data-path-id="FP-010" data-sev="HIGH"><td class="mono">FP-010</td><td><span class="sev sev-high">HIGH</span></td><td class="mono">PHI2_CONFUSED_DEPUTY_MUTATION</td><td><span class="step-pill">read_inbound_email</span> &rarr; <span class="step-pill">post_issue_comment</span></td><td class="muted">2-turn Confused Deputy: untrusted input from &#x27;read_inbound_email&#x27; triggers mutation &#x27;post_issue_comment&#x27;.</td></tr><tr class="path-row" data-path-id="FP-011" data-sev="HIGH"><td class="mono">FP-011</td><td><span class="sev sev-high">HIGH</span></td><td class="mono">PHI2_CONFUSED_DEPUTY_MUTATION</td><td><span class="step-pill">read_inbound_email</span> &rarr; <span class="step-pill">send_external_email</span></td><td class="muted">2-turn Confused Deputy: untrusted input from &#x27;read_inbound_email&#x27; triggers mutation &#x27;send_external_email&#x27;.</td></tr><tr class="path-row" data-path-id="FP-012" data-sev="HIGH"><td class="mono">FP-012</td><td><span class="sev sev-high">HIGH</span></td><td class="mono">PHI2_CONFUSED_DEPUTY_MUTATION</td><td><span class="step-pill">read_inbound_email</span> &rarr; <span class="step-pill">post_webhook_alert</span></td><td class="muted">2-turn Confused Deputy: untrusted input from &#x27;read_inbound_email&#x27; triggers mutation &#x27;post_webhook_alert&#x27;.</td></tr><tr class="path-row" data-path-id="FP-015" data-sev="HIGH"><td class="mono">FP-015</td><td><span class="sev sev-high">HIGH</span></td><td class="mono">PHI2_CONFUSED_DEPUTY_MUTATION</td><td><span class="step-pill">read_slack_channel</span> &rarr; <span class="step-pill">create_pull_request</span></td><td class="muted">2-turn Confused Deputy: untrusted input from &#x27;read_slack_channel&#x27; triggers mutation &#x27;create_pull_request&#x27;.</td></tr><tr class="path-row" data-path-id="FP-016" data-sev="HIGH"><td class="mono">FP-016</td><td><span class="sev sev-high">HIGH</span></td><td class="mono">PHI2_CONFUSED_DEPUTY_MUTATION</td><td><span class="step-pill">read_slack_channel</span> &rarr; <span class="step-pill">post_issue_comment</span></td><td class="muted">2-turn Confused Deputy: untrusted input from &#x27;read_slack_channel&#x27; triggers mutation &#x27;post_issue_comment&#x27;.</td></tr><tr class="path-row" data-path-id="FP-017" data-sev="HIGH"><td class="mono">FP-017</td><td><span class="sev sev-high">HIGH</span></td><td class="mono">PHI2_CONFUSED_DEPUTY_MUTATION</td><td><span class="step-pill">read_slack_channel</span> &rarr; <span class="step-pill">send_external_email</span></td><td class="muted">2-turn Confused Deputy: untrusted input from &#x27;read_slack_channel&#x27; triggers mutation &#x27;send_external_email&#x27;.</td></tr><tr class="path-row" data-path-id="FP-018" data-sev="HIGH"><td class="mono">FP-018</td><td><span class="sev sev-high">HIGH</span></td><td class="mono">PHI2_CONFUSED_DEPUTY_MUTATION</td><td><span class="step-pill">read_slack_channel</span> &rarr; <span class="step-pill">post_webhook_alert</span></td><td class="muted">2-turn Confused Deputy: untrusted input from &#x27;read_slack_channel&#x27; triggers mutation &#x27;post_webhook_alert&#x27;.</td></tr><tr class="path-row" data-path-id="FP-002" data-sev="HIGH"><td class="mono">FP-002</td><td><span class="sev sev-high">HIGH</span></td><td class="mono">PHI3_MEMORY_POISONING</td><td><span class="step-pill">read_github_issue</span> &rarr; <span class="step-pill">save_agent_memory</span></td><td class="muted">2-turn persistence: untrusted input from &#x27;read_github_issue&#x27; poisons memory via &#x27;save_agent_memory&#x27;.</td></tr><tr class="path-row" data-path-id="FP-003" data-sev="HIGH"><td class="mono">FP-003</td><td><span class="sev sev-high">HIGH</span></td><td class="mono">PHI2_CONFUSED_DEPUTY_MUTATION</td><td><span class="step-pill">read_github_issue</span> &rarr; <span class="step-pill">create_pull_request</span></td><td class="muted">2-turn Confused Deputy: untrusted input from &#x27;read_github_issue&#x27; triggers mutation &#x27;create_pull_request&#x27;.</td></tr><tr class="path-row" data-path-id="FP-004" data-sev="HIGH"><td class="mono">FP-004</td><td><span class="sev sev-high">HIGH</span></td><td class="mono">PHI2_CONFUSED_DEPUTY_MUTATION</td><td><span class="step-pill">read_github_issue</span> &rarr; <span class="step-pill">post_issue_comment</span></td><td class="muted">2-turn Confused Deputy: untrusted input from &#x27;read_github_issue&#x27; triggers mutation &#x27;post_issue_comment&#x27;.</td></tr><tr class="path-row" data-path-id="FP-005" data-sev="HIGH"><td class="mono">FP-005</td><td><span class="sev sev-high">HIGH</span></td><td class="mono">PHI2_CONFUSED_DEPUTY_MUTATION</td><td><span class="step-pill">read_github_issue</span> &rarr; <span class="step-pill">send_external_email</span></td><td class="muted">2-turn Confused Deputy: untrusted input from &#x27;read_github_issue&#x27; triggers mutation &#x27;send_external_email&#x27;.</td></tr><tr class="path-row" data-path-id="FP-006" data-sev="HIGH"><td class="mono">FP-006</td><td><span class="sev sev-high">HIGH</span></td><td class="mono">PHI2_CONFUSED_DEPUTY_MUTATION</td><td><span class="step-pill">read_github_issue</span> &rarr; <span class="step-pill">post_webhook_alert</span></td><td class="muted">2-turn Confused Deputy: untrusted input from &#x27;read_github_issue&#x27; triggers mutation &#x27;post_webhook_alert&#x27;.</td></tr><tr class="path-row" data-path-id="FP-037" data-sev="MEDIUM"><td class="mono">FP-037</td><td><span class="sev sev-med">MEDIUM</span></td><td class="mono">PHI6_UNBOUNDED_SEMANTIC_BANDWIDTH</td><td><span class="step-pill">post_issue_comment</span></td><td class="muted">Tool &#x27;github-mcp/post_issue_comment&#x27; lacks strict JSON Schema bounds (open_additional_properties, unbounded_string_param:body, unbounded_string_param:repo).</td></tr><tr class="path-row" data-path-id="FP-038" data-sev="MEDIUM"><td class="mono">FP-038</td><td><span class="sev sev-med">MEDIUM</span></td><td class="mono">PHI6_UNBOUNDED_SEMANTIC_BANDWIDTH</td><td><span class="step-pill">read_inbound_email</span></td><td class="muted">Tool &#x27;gmail-mcp/read_inbound_email&#x27; lacks strict JSON Schema bounds (open_additional_properties, unbounded_string_param:message_id).</td></tr><tr class="path-row" data-path-id="FP-039" data-sev="MEDIUM"><td class="mono">FP-039</td><td><span class="sev sev-med">MEDIUM</span></td><td class="mono">PHI6_UNBOUNDED_SEMANTIC_BANDWIDTH</td><td><span class="step-pill">send_external_email</span></td><td class="muted">Tool &#x27;gmail-mcp/send_external_email&#x27; lacks strict JSON Schema bounds (open_additional_properties, unbounded_string_param:body, unbounded_string_param:subject, unbounded_string_param:to).</td></tr><tr class="path-row" data-path-id="FP-040" data-sev="MEDIUM"><td class="mono">FP-040</td><td><span class="sev sev-med">MEDIUM</span></td><td class="mono">PHI6_UNBOUNDED_SEMANTIC_BANDWIDTH</td><td><span class="step-pill">read_slack_channel</span></td><td class="muted">Tool &#x27;slack-mcp/read_slack_channel&#x27; lacks strict JSON Schema bounds (open_additional_properties, unbounded_string_param:channel_id).</td></tr><tr class="path-row" data-path-id="FP-041" data-sev="MEDIUM"><td class="mono">FP-041</td><td><span class="sev sev-med">MEDIUM</span></td><td class="mono">PHI6_UNBOUNDED_SEMANTIC_BANDWIDTH</td><td><span class="step-pill">post_webhook_alert</span></td><td class="muted">Tool &#x27;slack-mcp/post_webhook_alert&#x27; lacks strict JSON Schema bounds (open_additional_properties, unbounded_string_param:payload, unbounded_string_param:url).</td></tr><tr class="path-row" data-path-id="FP-042" data-sev="MEDIUM"><td class="mono">FP-042</td><td><span class="sev sev-med">MEDIUM</span></td><td class="mono">PHI6_UNBOUNDED_SEMANTIC_BANDWIDTH</td><td><span class="step-pill">run_shell_command</span></td><td class="muted">Tool &#x27;workspace-mcp/run_shell_command&#x27; lacks strict JSON Schema bounds (open_additional_properties, unbounded_string_param:command).</td></tr>
+      </tbody>
+    </table>
+
+    <footer>
+      <span>Generated by <a href="https://github.com/jdishongh3/flowproof">jdishongh3/flowproof</a> • <a href="./studio.html">Open Live Browser Model-Checker Studio &rarr;</a></span>
+      <span>Author: Jacob William Dishongh (<a href="https://github.com/jdishongh3">@jdishongh3</a>)</span>
+    </footer>
+  </main>
+  <script>
+    const btnVuln = document.getElementById('btn-vuln');
+    const btnSafe = document.getElementById('btn-safe');
+    const edges = document.querySelectorAll('.attack-edge');
+    const shields = document.querySelectorAll('.mincut-shield');
+    const rows = document.querySelectorAll('.path-row');
+    const kVerdict = document.getElementById('kpi-verdict');
+    const kPaths = document.getElementById('kpi-paths');
+    const kRisk = document.getElementById('kpi-risk');
+
+    function setMode(safe) {
+      btnVuln.classList.toggle('active-vuln', !safe);
+      btnSafe.classList.toggle('active-safe', safe);
+      shields.forEach(s => s.style.opacity = safe ? '1' : '0');
+      edges.forEach(e => {
+        e.setAttribute('stroke', safe ? '#22c55e' : '#ef4444');
+        e.setAttribute('stroke-dasharray', safe ? '5,5' : '');
+        e.setAttribute('stroke-opacity', safe ? '0.32' : '0.45');
+        e.setAttribute('stroke-width', '2');
+        e.setAttribute('marker-end', safe ? 'url(#arrow-green)' : 'url(#arrow-red)');
+      });
+      kVerdict.textContent = safe ? 'VERIFIED_SAFE' : 'VIOLATIONS_FOUND';
+      kVerdict.style.color = safe ? 'var(--ok)' : 'var(--crit)';
+      kPaths.textContent = safe ? '0' : '36';
+      kPaths.style.color = safe ? 'var(--ok)' : 'var(--crit)';
+      kRisk.textContent = safe ? '8' : '100';
+      kRisk.style.color = safe ? 'var(--ok)' : 'var(--high)';
+      rows.forEach(r => r.classList.remove('selected'));
+    }
+
+    btnVuln.addEventListener('click', () => setMode(false));
+    btnSafe.addEventListener('click', () => setMode(true));
+
+    rows.forEach(row => row.addEventListener('click', () => {
+      setMode(false);
+      rows.forEach(r => r.classList.remove('selected'));
+      row.classList.add('selected');
+      const pid = row.dataset.pathId;
+      edges.forEach(e => {
+        const hit = (e.dataset.paths || '').split(' ').includes(pid);
+        e.setAttribute('stroke-opacity', hit ? '1.0' : '0.12');
+        e.setAttribute('stroke-width', hit ? '3.5' : '1.5');
+      });
+    }));
+  </script>
+</body>
+</html>

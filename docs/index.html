@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>flowproof | Formal Bounded Model Checker &amp; Min-Cut Remediator for MCP Agents — Jacob William Dishongh</title>
+  <meta name="description" content="Zero-dependency Bounded Model Checker, multi-turn attack-path synthesizer, Exact Minimum Hitting-Set remediation solver, SARIF 2.1.0 PR gate, and interactive browser studio for MCP and Agentic AI ecosystems." />
+  <meta name="author" content="Jacob William Dishongh" />
+  <link rel="canonical" href="https://jdishongh3.github.io/flowproof/" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareSourceCode",
+        "name": "flowproof",
+        "description": "Zero-dependency Bounded Model Checker, multi-turn attack-path synthesizer, exact Minimum Hitting-Set remediation solver, differential PR gate, and SARIF 2.1.0 verifier for MCP & Agentic AI tool ecosystems.",
+        "codeRepository": "https://github.com/jdishongh3/flowproof",
+        "url": "https://jdishongh3.github.io/flowproof/",
+        "programmingLanguage": "Python",
+        "license": "https://opensource.org/licenses/MIT",
+        "author": {
+          "@type": "Person",
+          "name": "Jacob William Dishongh",
+          "sameAs": [
+            "https://github.com/jdishongh3",
+            "https://jdishongh3.github.io/mcp-lattice/",
+            "https://jdishongh3.github.io/trajectory-gap/"
+          ]
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #050811; --panel: #0c1322; --panel-alt: #111b2e; --border: #1e293b;
+      --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --ok: #22c55e;
+      --warn: #f59e0b; --pink: #ec4899;
+      --mono: "JetBrains Mono", Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: radial-gradient(circle at top right, #181738 0%, var(--bg) 52%); color: var(--text); font-family: var(--sans); line-height: 1.65; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 3.25rem 1.5rem 4.5rem; }
+    .eyebrow { display: inline-block; font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: #f9a8d4; background: rgba(236,72,153,0.14); border: 1px solid rgba(236,72,153,0.4); padding: 0.3rem 0.75rem; border-radius: 999px; margin-bottom: 1rem; }
+    h1 { font-size: clamp(2.1rem, 4.2vw, 3.1rem); margin: 0 0 0.75rem; letter-spacing: -0.02em; }
+    .sub { font-size: 1.12rem; color: var(--muted); max-width: 830px; margin-bottom: 1.65rem; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-bottom: 2.25rem; }
+    .btn { display: inline-block; font-family: var(--mono); font-size: 0.86rem; padding: 0.65rem 1.15rem; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-alt); color: var(--text); }
+    .btn-studio { background: rgba(236,72,153,0.18); border-color: rgba(236,72,153,0.6); color: #f9a8d4; font-weight: 700; }
+    .btn-primary { background: rgba(56,189,248,0.18); border-color: rgba(56,189,248,0.55); color: var(--accent); font-weight: 600; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 0.9rem; margin-bottom: 2.4rem; }
+    .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem; }
+    .stat .k { font-family: var(--mono); font-size: 0.73rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.06em; }
+    .stat .v { font-family: var(--mono); font-size: 1.48rem; font-weight: 700; margin-top: 0.25rem; color: var(--accent); }
+    h2 { font-size: 1.4rem; margin: 2.5rem 0 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.45rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.1rem; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 1.35rem; }
+    .card h3 { margin: 0 0 0.45rem; font-family: var(--mono); font-size: 1rem; color: var(--accent); }
+    .card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+    pre { background: #04070e; border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; overflow-x: auto; font-family: var(--mono); font-size: 0.84rem; color: #cbd5e1; }
+    footer { margin-top: 3.5rem; padding-top: 1.35rem; border-top: 1px solid var(--border); font-size: 0.84rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; font-family: var(--mono); }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <span class="eyebrow">Formal Methods for Agentic AI • Bounded Model Checking + Exact Min-Cut</span>
+    <h1><code>flowproof</code></h1>
+    <p class="sub">
+      Pre-deployment <strong>Bounded Model Checker</strong>, <strong>Multi-Turn Attack-Path Synthesizer</strong>,
+      and <strong>Exact Branch-and-Bound Minimum Hitting-Set Remediation Solver</strong> for MCP, OpenAI, Anthropic,
+      and OpenAPI 3.x tool ecosystems—emitting SARIF 2.1.0 <code>threadFlow</code> traces, ready-to-deploy
+      <code>mcp-lattice</code> runtime policies, and closed-loop SHA-256 Proof Certificates in <strong>~0.50 ms</strong>.
+    </p>
+    <div class="cta-row">
+      <a class="btn btn-studio" href="./studio.html">Launch Live In-Browser Model-Checker Studio &rarr;</a>
+      <a class="btn btn-primary" href="./report.html">Inspect 5-Server Enterprise Audit &amp; Proof</a>
+      <a class="btn" href="https://github.com/jdishongh3/flowproof">GitHub: jdishongh3/flowproof</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="k">BMC + Min-Cut + Proof</div><div class="v">~0.50 ms</div></div>
+      <div class="stat"><div class="k">5-Server Attack Cut</div><div class="v" style="color:var(--ok)">36 &rarr; 0 (3 Fixes)</div></div>
+      <div class="stat"><div class="k">CI Export Format</div><div class="v" style="color:var(--warn)">SARIF 2.1.0</div></div>
+      <div class="stat"><div class="k">Runtime Dependencies</div><div class="v" style="color:var(--ok)">0 (Stdlib)</div></div>
+    </div>
+    <h2>Why Formal Verification Beats Prompt Scanning</h2>
+    <div class="grid">
+      <article class="card">
+        <h3>Kripke Bounded Model Checking</h3>
+        <p>Explores reachable Dual-Lattice (<code>Confidentiality &times; Integrity</code>) states up to horizon <code>k</code> to synthesize minimal-length multi-turn witnesses across 6 formal invariants (&Phi;1&ndash;&Phi;6).</p>
+      </article>
+      <article class="card">
+        <h3>Exact Min-Cut Remediation</h3>
+        <p>Branch-and-Bound Minimum Hitting-Set optimization finds the provably smallest set of architectural controls (Airlocks, Egress IFC, HITL Gates) eliminating 100% of CRITICAL/HIGH paths.</p>
+      </article>
+      <article class="card">
+        <h3>Closed-Loop Proof Certificates</h3>
+        <p>Auto-synthesizes a ready-to-deploy <code>mcp-lattice</code> runtime policy, then re-runs the model checker under those controls to emit a SHA-256 Proof Certificate confirming <code>0</code> remaining exploit paths.</p>
+      </article>
+      <article class="card">
+        <h3>Differential PR Regression Gate</h3>
+        <p><code>flowproof diff</code> catches emergent multi-turn attacks introduced when a PR adds a single seemingly harmless tool—blocking regressions before merge.</p>
+      </article>
+      <article class="card">
+        <h3>SARIF 2.1.0 Multi-Turn Flows</h3>
+        <p>Exports native GitHub Code Scanning SARIF with step-by-step <code>codeFlows[].threadFlows[]</code> taint traces showing exact Turn 1 &rarr; Turn 2 &rarr; Turn 3 compromise chains.</p>
+      </article>
+      <article class="card">
+        <h3>Multi-Format Ingestion</h3>
+        <p>Auto-detects multi-server MCP bundles, single-server MCP <code>tools/list</code>, OpenAI Function Calling, Anthropic Tool Use, and OpenAPI 3.x specs with zero configuration.</p>
+      </article>
+    </div>
+    <h2>CLI Quickstart</h2>
+    <pre><code>git clone https://github.com/jdishongh3/flowproof.git
+cd flowproof &amp;&amp; python3 -m venv .venv &amp;&amp; ./.venv/bin/pip install --no-deps -e .
+
+# Run full 5-server enterprise audit + closed-loop proof + PR diff demo
+./.venv/bin/flowproof demo --report audit.html --sarif audit.sarif
+
+# Synthesize a verified-safe mcp-lattice runtime policy
+./.venv/bin/flowproof remediate examples/enterprise_5server_mcp.json \
+  --emit-policy hardened_mcp_lattice_policy.json</code></pre>
+    <footer>
+      <span>&copy; 2026 Jacob William Dishongh (<a href="https://github.com/jdishongh3">@jdishongh3</a>) • MIT License</span>
+      <span>Stack: <a href="https://jdishongh3.github.io/flowproof/">flowproof</a> &bull; <a href="https://jdishongh3.github.io/mcp-lattice/">mcp-lattice</a> &bull; <a href="https://jdishongh3.github.io/trajectory-gap/">trajectory-gap</a></span>
+    </footer>
+  </main>
+</body>
+</html>

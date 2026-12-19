@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flowproof"
+version = "0.1.0"
+description = "Zero-dependency Bounded Model Checker, multi-turn attack-path synthesizer, Minimum Hitting-Set remediation solver, differential PR gate, and SARIF 2.1.0 verifier for MCP & Agentic AI tool ecosystems."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [
+  { name = "Jacob William Dishongh" }
+]
+keywords = [
+  "formal-verification",
+  "bounded-model-checking",
+  "mcp",
+  "model-context-protocol",
+  "ai-security",
+  "agentic-security",
+  "information-flow-control",
+  "sarif",
+  "attack-graph",
+  "taint-analysis",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Information Technology",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Security",
+  "Topic :: Software Development :: Testing",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://jdishongh3.github.io/flowproof/"
+Repository = "https://github.com/jdishongh3/flowproof"
+Documentation = "https://jdishongh3.github.io/flowproof/"
+"Live Attack-Graph Studio" = "https://jdishongh3.github.io/flowproof/studio.html"
+"Enterprise Audit Report" = "https://jdishongh3.github.io/flowproof/report.html"
+Issues = "https://github.com/jdishongh3/flowproof/issues"
+
+[project.scripts]
+flowproof = "flowproof.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
