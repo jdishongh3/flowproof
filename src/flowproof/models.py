@@ -23,9 +23,17 @@ class Confidentiality(IntEnum):
     def parse(cls, value: str | int | Confidentiality) -> Confidentiality:
         if isinstance(value, cls):
             return value
+        if isinstance(value, bool):
+            raise ValueError(f"Invalid Confidentiality value: boolean {value!r} is not allowed")
         if isinstance(value, int):
             return cls(value)
-        return cls[value.strip().upper()]
+        if isinstance(value, str):
+            key = value.strip().upper()
+            try:
+                return cls[key]
+            except KeyError as exc:
+                raise ValueError(f"Unknown Confidentiality level: {value!r}") from exc
+        raise ValueError(f"Unsupported Confidentiality value: {value!r}")
 
 
 class Integrity(IntEnum):
@@ -38,9 +46,17 @@ class Integrity(IntEnum):
     def parse(cls, value: str | int | Integrity) -> Integrity:
         if isinstance(value, cls):
             return value
+        if isinstance(value, bool):
+            raise ValueError(f"Invalid Integrity value: boolean {value!r} is not allowed")
         if isinstance(value, int):
             return cls(value)
-        return cls[value.strip().upper()]
+        if isinstance(value, str):
+            key = value.strip().upper()
+            try:
+                return cls[key]
+            except KeyError as exc:
+                raise ValueError(f"Unknown Integrity level: {value!r}") from exc
+        raise ValueError(f"Unsupported Integrity value: {value!r}")
 
 
 @dataclass(frozen=True)

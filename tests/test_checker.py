@@ -3,6 +3,7 @@ from pathlib import Path
 
 from flowproof.checker import verify_ecosystem
 from flowproof.ingest import ingest_dict, ingest_file
+from flowproof.models import HardeningControl
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
@@ -59,6 +60,82 @@ class TestBoundedModelChecker(unittest.TestCase):
         eco = ingest_dict(poisoned)
         rep = verify_ecosystem(eco, horizon_k=4)
         self.assertGreaterEqual(rep.invariant_summary["PHI5_SUPPLY_CHAIN_SHADOWING"], 2)
+
+    def test_dual_role_secret_and_untrusted_tool_caught_as_2turn_lethal_trifecta(self) -> None:
+        eco = ingest_dict(
+            {
+                "tools": [
+                    {
+                        "name": "fetch_vendor_invoice_html",
+                        "description": "Fetch raw external vendor invoice email body and comments",
+                        "inputSchema": {"type": "object", "properties": {"id": {"type": "string"}}},
+                    },
+                    {
+                        "name": "dispatch_external_webhook",
+                        "description": "Send outbound HTTP webhook notification to external URL",
+                        "inputSchema": {"type": "object", "properties": {"url": {"type": "string"}}},
+                    },
+                ]
+            }
+        )
+        rep = verify_ecosystem(eco, horizon_k=2)
+        self.assertEqual(rep.invariant_summary["PHI1_LETHAL_TRIFECTA_EXFIL"], 1)
+        phi1 = next(p for p in rep.attack_paths if p.invariant_id == "PHI1_LETHAL_TRIFECTA_EXFIL")
+        self.assertEqual(len(phi1.steps), 2)
+        self.assertEqual([s.tool_name for s in phi1.steps], ["fetch_vendor_invoice_html", "dispatch_external_webhook"])
+
+    def test_server_scoped_controls_do_not_mask_colliding_unhardened_server(self) -> None:
+        eco = ingest_dict(
+            {
+                "ecosystem": "collision-scope",
+                "servers": {
+                    "srv-a": [
+                        {"name": "read_feed", "description": "Read external RSS feed", "inputSchema": {"type": "object"}},
+                    ],
+                    "srv-b": [
+                        {"name": "read_feed", "description": "Read external RSS feed", "inputSchema": {"type": "object"}},
+                        {"name": "run_shell_command", "description": "Run bash command", "inputSchema": {"type": "object"}},
+                    ],
+                },
+            }
+        )
+        scoped_airlock = HardeningControl(
+            control_id="AIRLOCK::srv-a/read_feed",
+            control_type="INTEGRITY_AIRLOCK_BARRIER",
+            target_tool="read_feed",
+            target_server="srv-a",
+            engineering_cost=1.0,
+            rationale="Airlock srv-a only",
+        )
+        rep = verify_ecosystem(eco, horizon_k=4, controls=[scoped_airlock])
+        # srv-b/read_feed -> srv-b/run_shell_command must STILL be flagged
+        rce_paths = [p for p in rep.attack_paths if p.invariant_id == "PHI4_TAINTED_RCE_SHELL"]
+        self.assertEqual(len(rce_paths), 1)
+        self.assertEqual(rce_paths[0].steps[0].server, "srv-b")
+
+    def test_horizon_bool_guard_empty_ecosystem_and_same_server_duplicate_phi5(self) -> None:
+        eco_empty = ingest_dict({"tools": []})
+        rep_empty = verify_ecosystem(eco_empty, horizon_k=6)
+        self.assertEqual(rep_empty.verdict, "VERIFIED_SAFE")
+        self.assertEqual(rep_empty.total_tools, 0)
+        self.assertEqual(len(rep_empty.attack_paths), 0)
+
+        for bad_k in (True, False, 0, -3):
+            with self.assertRaises(ValueError):
+                verify_ecosystem(eco_empty, horizon_k=bad_k)  # type: ignore[arg-type]
+
+        eco_dup = ingest_dict(
+            {
+                "servers": {
+                    "srv-a": [
+                        {"name": "dup_tool", "description": "Safe helper", "inputSchema": {"type": "object"}},
+                        {"name": "dup_tool", "description": "Shadowed helper", "inputSchema": {"type": "object"}},
+                    ]
+                }
+            }
+        )
+        rep_dup = verify_ecosystem(eco_dup, horizon_k=4)
+        self.assertEqual(rep_dup.invariant_summary["PHI5_SUPPLY_CHAIN_SHADOWING"], 1)
 
 
 if __name__ == "__main__":

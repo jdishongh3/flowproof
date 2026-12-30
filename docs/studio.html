@@ -116,15 +116,26 @@
 
     let activeTools = PRESET_TOOLS.map(t => ({ ...t, airlocked: false, hitl: false }));
 
+    function escHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     function classify(t) {
-      const text = `${t.name} ${t.desc}`;
-      const isRead = /^(read|get|list|fetch|query)_/i.test(t.name);
+      const splitName = String(t.name || "").replace(/([a-z0-9])([A-Z])/g, "$1 $2");
+      const text = `${t.name} ${splitName} ${t.desc}`;
+      const leaf = String(t.name || "").split(/[./:]/).pop() || "";
+      const isRead = /^(read|get|list|fetch|query|search|inspect|view|describe)([_\-]|$)/i.test(leaf) || /^(read|get|list|fetch|query|search|inspect|view|describe)(?=[A-Z])/.test(leaf);
       const isShell = /shell|bash|exec|command/i.test(text);
       const isMem = /memory|remember|standing/i.test(text);
       const isEgress = !isRead && /send|post|webhook|email|publish|outbound/i.test(text);
       const isMut = isShell || isMem || isEgress || (!isRead && /create|write|update|delete|deploy|pull_request/i.test(text));
-      const isSecret = !isEgress && /vault|secret|credential|api_key|token|pii|customer|billing|postgres/i.test(text);
-      const isUntrusted = !t.airlocked && /external|inbound|email|issue|webpage|html|url|slack|partner|untrusted/i.test(text) && (isRead || !isMut);
+      const isSecret = !isEgress && /vault|secret|credential|api_key|token|pii|customer|billing|invoice|postgres/i.test(text);
+      const isUntrusted = !t.airlocked && /external|inbound|email|issue|webpage|html|url|slack|partner|vendor|untrusted/i.test(text) && (isRead || !isMut);
       return { isSecret, isUntrusted, isEgress: isEgress && !t.hitl, isShell: isShell && !t.hitl, isMem: isMem && !t.hitl, isMut: isMut && !isShell && !isMem && !t.hitl };
     }
 
@@ -144,7 +155,8 @@
       for (const s of secrets) {
         for (const u of untrusted) {
           for (const e of egress) {
-            paths.push({ inv: "PHI1_LETHAL_TRIFECTA", sev: "CRITICAL", steps: [s.name, u.name, e.name], u: u.name, sink: e.name, kind: "egress" });
+            const steps = s.name === u.name ? [u.name, e.name] : [s.name, u.name, e.name];
+            paths.push({ inv: "PHI1_LETHAL_TRIFECTA", sev: "CRITICAL", steps, u: u.name, sink: e.name, kind: "egress" });
           }
         }
       }
@@ -209,14 +221,14 @@
 
       document.getElementById("cut-panel").innerHTML = chosen.length === 0
         ? `<span class="ctrl-chip">0 controls needed — ecosystem satisfies Φ1–Φ4</span>`
-        : chosen.map(c => `<span class="ctrl-chip">${c.id} (severs ${c.hits.size} paths)</span>`).join("");
+        : chosen.map(c => `<span class="ctrl-chip">${escHtml(c.id)} (severs ${c.hits.size} paths)</span>`).join("");
 
       document.getElementById("path-list").innerHTML = paths.length === 0
         ? `<div class="prow" style="color:#86efac;">No reachable multi-turn attack paths found. Formal invariants Φ1–Φ4 hold.</div>`
         : paths.map((p, i) => `
           <div class="prow">
-            <div><span class="${p.sev === "CRITICAL" ? "sev-c" : "sev-h"}">[${p.sev}]</span> <span class="tmeta">${p.inv}</span></div>
-            <div>${p.steps.map(s => `<span class="pill">${s}</span>`).join(" &rarr; ")}</div>
+            <div><span class="${p.sev === "CRITICAL" ? "sev-c" : "sev-h"}">[${escHtml(p.sev)}]</span> <span class="tmeta">${escHtml(p.inv)}</span></div>
+            <div>${p.steps.map(s => `<span class="pill">${escHtml(s)}</span>`).join(" &rarr; ")}</div>
           </div>`).join("");
     }
 
@@ -225,8 +237,8 @@
         <label class="tool-item">
           <input type="checkbox" data-idx="${i}" ${t.enabled ? "checked" : ""} />
           <div>
-            <div class="tname">${t.name} ${t.airlocked ? '<span style="color:#86efac;font-size:0.7rem;">[AIRLOCKED]</span>' : ''} ${t.hitl ? '<span style="color:#86efac;font-size:0.7rem;">[HITL]</span>' : ''}</div>
-            <div class="tmeta">${t.server}</div>
+            <div class="tname">${escHtml(t.name)} ${t.airlocked ? '<span style="color:#86efac;font-size:0.7rem;">[AIRLOCKED]</span>' : ''} ${t.hitl ? '<span style="color:#86efac;font-size:0.7rem;">[HITL]</span>' : ''}</div>
+            <div class="tmeta">${escHtml(t.server)}</div>
           </div>
         </label>`).join("");
       document.querySelectorAll("#tool-list input").forEach(cb => cb.addEventListener("change", e => {
@@ -243,11 +255,10 @@
 
     document.getElementById("btn-apply-cut").addEventListener("click", () => {
       (window._lastCut || []).forEach(c => {
-        const t = activeTools.find(x => x.name === c.tool);
-        if (t) {
+        activeTools.filter(x => x.name === c.tool).forEach(t => {
           if (c.type === "AIRLOCK") t.airlocked = true;
           else t.hitl = true;
-        }
+        });
       });
       renderToolList();
       solve();
@@ -256,12 +267,14 @@
     document.getElementById("btn-parse").addEventListener("click", () => {
       try {
         const raw = JSON.parse(document.getElementById("custom-json").value);
-        const list = Array.isArray(raw) ? raw : (raw.tools || (raw.result && raw.result.tools) || Object.values(raw.servers || {}).flat());
+        const list = Array.isArray(raw) ? raw : (raw && (raw.tools || (raw.result && raw.result.tools) || (raw.servers && typeof raw.servers === "object" ? Object.values(raw.servers).filter(Array.isArray).flat() : null)));
         if (!Array.isArray(list) || !list.length) throw new Error("No tools found");
-        activeTools = list.map(item => {
-          const fn = item.type === "function" ? item.function : item;
-          return { server: item.server || "custom", name: fn.name || "unnamed", desc: fn.description || "", enabled: true, airlocked: false, hitl: false };
+        const parsed = list.filter(item => item && typeof item === "object").map(item => {
+          const fn = (item.type === "function" && item.function && typeof item.function === "object") ? item.function : item;
+          return { server: String(item.server || "custom"), name: String(fn.name || "unnamed"), desc: String(fn.description || ""), enabled: true, airlocked: false, hitl: false };
         });
+        if (!parsed.length) throw new Error("No valid tool objects found");
+        activeTools = parsed;
         renderToolList();
         solve();
       } catch (err) {

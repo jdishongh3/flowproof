@@ -16,6 +16,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from flowproof._io import atomic_write_text
 from flowproof.models import Confidentiality, EcosystemModel, Integrity, RemediationPlan, VerificationReport
 
 
@@ -63,13 +64,14 @@ def _build_attack_graph_svg(
         total_h = (len(items) - 1) * row_h
         start_y = top_pad + ((max_rows - 1) * row_h - total_h) / 2.0
         for idx, tool in enumerate(items):
-            positions[tool.name] = (x, start_y + idx * row_h)
+            positions[tool.qualified_id] = (x, start_y + idx * row_h)
 
     place_column(col_sources, col_x[0])
     place_column(col_triggers, col_x[1])
     place_column(col_sinks, col_x[2])
 
-    control_by_tool = {c.target_tool: c for c in plan.minimal_controls}
+    control_by_scoped = {(c.target_server, c.target_tool): c for c in plan.minimal_controls if c.target_server not in ("", "*", "multi-server")}
+    control_by_any = {c.target_tool: c for c in plan.minimal_controls if c.target_server in ("", "*", "multi-server")}
 
     # Build directed Bezier edges for every CRITICAL/HIGH path
     edges_svg: list[str] = []
@@ -78,21 +80,36 @@ def _build_attack_graph_svg(
         if p.severity not in ("CRITICAL", "HIGH"):
             continue
         for i in range(len(p.steps) - 1):
-            a = p.steps[i].tool_name
-            b = p.steps[i + 1].tool_name
+            a = f"{p.steps[i].server}/{p.steps[i].tool_name}"
+            b = f"{p.steps[i + 1].server}/{p.steps[i + 1].tool_name}"
             edge_pairs_seen.setdefault((a, b), []).append(p.path_id)
 
-    for (src_name, dst_name), path_ids in edge_pairs_seen.items():
-        if src_name not in positions or dst_name not in positions:
+    for (src_qid, dst_qid), path_ids in edge_pairs_seen.items():
+        if src_qid not in positions or dst_qid not in positions:
             continue
-        x1, y1 = positions[src_name]
-        x2, y2 = positions[dst_name]
-        sx = x1 + node_w
-        sy = y1 + node_h / 2.0
-        ex = x2
-        ey = y2 + node_h / 2.0
-        cx1 = sx + (ex - sx) * 0.45
-        cx2 = ex - (ex - sx) * 0.45
+        x1, y1 = positions[src_qid]
+        x2, y2 = positions[dst_qid]
+        if x2 > x1:
+            sx = x1 + node_w
+            sy = y1 + node_h / 2.0
+            ex = x2
+            ey = y2 + node_h / 2.0
+            cx1 = sx + (ex - sx) * 0.45
+            cx2 = ex - (ex - sx) * 0.45
+        elif x2 < x1:
+            sx = x1
+            sy = y1 + node_h / 2.0
+            ex = x2 + node_w
+            ey = y2 + node_h / 2.0
+            cx1 = sx - (sx - ex) * 0.45
+            cx2 = ex + (sx - ex) * 0.45
+        else:
+            sx = x1 + node_w
+            sy = y1 + node_h / 2.0
+            ex = x2 + node_w
+            ey = y2 + node_h / 2.0
+            cx1 = sx + 52.0
+            cx2 = ex + 52.0
         pids_attr = " ".join(path_ids)
         edges_svg.append(
             f'<path class="attack-edge" data-paths="{_esc(pids_attr)}" '
@@ -115,9 +132,9 @@ def _build_attack_graph_svg(
         )
 
     for tool in ecosystem.tools:
-        if tool.name not in positions:
+        if tool.qualified_id not in positions:
             continue
-        x, y = positions[tool.name]
+        x, y = positions[tool.qualified_id]
         c = tool.capabilities
         stroke = "#334155"
         badge = tool.server
@@ -132,7 +149,7 @@ def _build_attack_graph_svg(
         elif c.is_external_egress or c.is_memory_write or c.is_mutation:
             stroke = "#38bdf8"
 
-        ctrl = control_by_tool.get(tool.name)
+        ctrl = control_by_scoped.get((tool.server, tool.name)) or control_by_any.get(tool.name)
         shield_svg = ""
         if ctrl is not None:
             short_ctrl = (
@@ -153,7 +170,7 @@ def _build_attack_graph_svg(
             )
 
         nodes_svg.append(
-            f'<g class="tool-node" data-tool="{_esc(tool.name)}">'
+            f'<g class="tool-node" data-tool="{_esc(tool.name)}" data-qualified-id="{_esc(tool.qualified_id)}">'
             f'<rect x="{x:.1f}" y="{y:.1f}" width="{node_w}" height="{node_h}" rx="8" '
             f'fill="#0f172a" stroke="{stroke}" stroke-width="1.8"/>'
             f'<text x="{x + 11:.1f}" y="{y + 18:.1f}" fill="#f8fafc" font-size="11.5" '
@@ -186,7 +203,11 @@ def render_html_audit_report(
     plan: RemediationPlan,
 ) -> str:
     svg = _build_attack_graph_svg(ecosystem, report, plan)
-    policy_json_str = json.dumps(plan.synthesized_mcp_lattice_policy, indent=2)
+    policy_json_str = json.dumps(plan.synthesized_mcp_lattice_policy, indent=2, allow_nan=False)
+    base_is_safe = report.critical_high_count == 0
+    base_verdict_color = "var(--ok)" if base_is_safe else "var(--crit)"
+    base_risk_color = "var(--ok)" if report.risk_score == 0 else "var(--high)"
+    post_verdict_color = "var(--ok)" if plan.proven_safe else "var(--crit)"
 
     path_rows: list[str] = []
     for p in report.attack_paths:
@@ -280,15 +301,15 @@ def render_html_audit_report(
     <div class="mode-bar">
       <div class="toggle-group">
         <button id="btn-vuln" class="mbtn active-vuln">Unprotected Ecosystem ({report.critical_high_count} Critical/High Paths)</button>
-        <button id="btn-safe" class="mbtn">Min-Cut Hardened ({plan.post_remediation_report.critical_high_count} Critical/High — VERIFIED SAFE)</button>
+        <button id="btn-safe" class="mbtn">Min-Cut Hardened ({plan.post_remediation_report.critical_high_count} Critical/High — {"VERIFIED SAFE" if plan.proven_safe else _esc(plan.post_remediation_report.verdict)})</button>
       </div>
       <span class="proof-pill">Closed-Loop Proof SHA-256: {_esc(plan.proof_certificate_sha256[:18])}...</span>
     </div>
 
     <div class="kpis">
-      <div class="kpi"><div class="k">Verification Verdict</div><div id="kpi-verdict" class="v" style="font-size:1.1rem;color:var(--crit)">{_esc(report.verdict)}</div></div>
-      <div class="kpi"><div class="k">Critical / High Paths</div><div id="kpi-paths" class="v" style="color:var(--crit)">{report.critical_high_count}</div></div>
-      <div class="kpi"><div class="k">Risk Score (0–100)</div><div id="kpi-risk" class="v" style="color:var(--high)">{report.risk_score}</div></div>
+      <div class="kpi"><div class="k">Verification Verdict</div><div id="kpi-verdict" class="v" style="font-size:1.1rem;color:{base_verdict_color}">{_esc(report.verdict)}</div></div>
+      <div class="kpi"><div class="k">Critical / High Paths</div><div id="kpi-paths" class="v" style="color:{base_verdict_color}">{report.critical_high_count}</div></div>
+      <div class="kpi"><div class="k">Risk Score (0–100)</div><div id="kpi-risk" class="v" style="color:{base_risk_color}">{report.risk_score}</div></div>
       <div class="kpi"><div class="k">Min-Cut Controls Needed</div><div class="v" style="color:var(--ok)">{len(plan.minimal_controls)}</div></div>
       <div class="kpi"><div class="k">Paths Eliminated</div><div class="v" style="color:var(--accent)">{plan.paths_eliminated} / {plan.baseline_critical_high}</div></div>
     </div>
@@ -344,11 +365,11 @@ def render_html_audit_report(
         e.setAttribute('marker-end', safe ? 'url(#arrow-green)' : 'url(#arrow-red)');
       }});
       kVerdict.textContent = safe ? '{_esc(plan.post_remediation_report.verdict)}' : '{_esc(report.verdict)}';
-      kVerdict.style.color = safe ? 'var(--ok)' : 'var(--crit)';
+      kVerdict.style.color = safe ? '{post_verdict_color}' : '{base_verdict_color}';
       kPaths.textContent = safe ? '{plan.post_remediation_report.critical_high_count}' : '{report.critical_high_count}';
-      kPaths.style.color = safe ? 'var(--ok)' : 'var(--crit)';
+      kPaths.style.color = safe ? '{post_verdict_color}' : '{base_verdict_color}';
       kRisk.textContent = safe ? '{plan.post_remediation_report.risk_score}' : '{report.risk_score}';
-      kRisk.style.color = safe ? 'var(--ok)' : 'var(--high)';
+      kRisk.style.color = safe ? '{post_verdict_color}' : '{base_risk_color}';
       rows.forEach(r => r.classList.remove('selected'));
     }}
 
@@ -378,6 +399,4 @@ def write_html_audit_report(
     plan: RemediationPlan,
     output_path: Path,
 ) -> Path:
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(render_html_audit_report(ecosystem, report, plan), encoding="utf-8")
-    return output_path
+    return atomic_write_text(output_path, render_html_audit_report(ecosystem, report, plan))

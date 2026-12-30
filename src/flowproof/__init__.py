@@ -21,7 +21,11 @@ from flowproof.models import (
     VerificationReport,
     WitnessStep,
 )
-from flowproof.remediate import synthesize_mcp_lattice_policy, synthesize_optimal_remediation
+from flowproof.remediate import (
+    synthesize_mcp_lattice_policy,
+    synthesize_optimal_remediation,
+    verify_proof_certificate,
+)
 from flowproof.report import render_html_audit_report, write_html_audit_report
 from flowproof.sarif import to_sarif_dict, write_sarif_file
 
@@ -47,6 +51,7 @@ __all__ = [
     "synthesize_optimal_remediation",
     "to_sarif_dict",
     "verify_ecosystem",
+    "verify_proof_certificate",
     "write_html_audit_report",
     "write_sarif_file",
 ]
